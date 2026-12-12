@@ -78,6 +78,12 @@
       intro: "For business owners, general contractors, architects, sign companies, and property managers: storefront awnings and signage, engineered canopies, walkway covers, carports, modular walls and vestibules, with conceptual images and stamped engineering where required." }
   };
 
+  // ---- Customer reviews ----
+  // Leave empty until real, attributable customer reviews are supplied by the owner.
+  // Shape: { quote: "…", name: "…", source: "Google", url: "https://…" } (source and url optional).
+  // The reviews section is only added to the page when this array has entries.
+  const REVIEWS = [];
+
   const GALLERY = [
     ["g-shade-sails-patio", "Overlapping shade sails over a restaurant patio", ["commercial", "shade"], 900, 675],
     ["g-drop-arm-awning", "Drop-arm retractable awning on a residential home", ["residential", "awnings"], 900, 674],
@@ -125,6 +131,17 @@
       src: "https://www.welhenerawning.com/cost-saving-measures-for-your-awning-or-canopy-project/" }
   ];
 
+  // ---- Render reviews (only when real reviews exist) ----
+  const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  if (REVIEWS.length > 0) {
+    const hero = $(".hero");
+    hero.insertAdjacentHTML("afterend", '<section class="section reviews" id="reviews" aria-labelledby="reviews-title"><div class="wrap">' +
+      '<div class="section-head"><p class="eyebrow">Reviews</p><h2 id="reviews-title">What our customers say</h2></div>' +
+      '<ul class="review-list">' + REVIEWS.map(r => '<li class="review"><blockquote>\u201c' + esc(r.quote) + '\u201d</blockquote><p class="review-by">' + esc(r.name) +
+        (r.source ? ' · ' + (r.url ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.source) + '</a>' : esc(r.source)) : '') + '</p></li>').join("") +
+      '</ul></div></section>');
+  }
+
   // ---- Render products ----
   const grid = $("#product-grid");
   grid.innerHTML = FAMILIES.map((f, i) => '<article class="p-card" data-id="' + f.id + '">' +
@@ -132,7 +149,7 @@
     '<div class="p-body"><span class="tag">' + f.tag + '</span><h3>' + f.name + '</h3><ul>' +
     f.list.map(x => '<li>' + x + '</li>').join("") + '</ul>' +
     '<div class="p-actions"><button class="btn btn-primary" data-detail="' + i + '">View details</button>' +
-    '<button class="btn btn-ghost" data-estimate="' + f.name + '">Request estimate</button></div></div></article>').join("");
+    '<a class="btn btn-ghost p-estimate" href="#quote" data-estimate="' + f.name + '">Request estimate</a></div></div></article>').join("");
 
   // product select options
   const sel = $("#q-product");
@@ -146,9 +163,10 @@
     $$(".route-card").forEach(c => c.classList.toggle("is-selected", c.dataset.route === route));
     $$(".p-card").forEach(c => {
       const match = r ? r.ids.includes(c.dataset.id) : false;
-      c.classList.toggle("is-dim", !!r && !match);
       c.classList.toggle("is-match", !!r && match);
+      c.hidden = !!r && !match;
     });
+    grid.scrollLeft = 0;
     if (r) {
       label.textContent = r.label; reset.hidden = false; introEl.textContent = r.intro; introEl.hidden = false;
       // move matches first
@@ -176,7 +194,7 @@
       $("#pm-items").innerHTML = f.items.map(([h, l]) => '<h4>' + h + '</h4><ul>' + l.map(x => '<li>' + x + '</li>').join("") + '</ul>').join("");
       pm.showModal();
     }
-    if (q) goQuote(q.dataset.estimate);
+    if (q) { e.preventDefault(); goQuote(q.dataset.estimate); }
   });
   $("#pm-cta").addEventListener("click", () => { pm.close(); goQuote(currentFamily && currentFamily.name); });
   $$("dialog").forEach(dlg => {
@@ -195,13 +213,30 @@
   const gal = $("#gallery");
   gal.innerHTML = GALLERY.map(([src, cap, tags, w, h], i) => '<button class="g-item" data-i="' + i + '" data-tags="' + tags.join(" ") + '" aria-label="Enlarge: ' + cap + '">' +
     '<img src="assets/img/' + src + '.webp" alt="' + cap + '" width="' + w + '" height="' + h + '" loading="lazy"><span class="g-cap">' + cap + '</span></button>').join("");
-  let visible = GALLERY.map((_, i) => i), lbIndex = 0;
+  let visible = GALLERY.map((_, i) => i), lbIndex = 0, galFilter = "all", galExpanded = false;
+  const GAL_COLLAPSED = 6, galMore = $("#gallery-more"), mqGal = matchMedia("(max-width: 720px)");
+  function renderGallery() {
+    const collapse = mqGal.matches && !galExpanded;
+    let n = 0; visible = [];
+    $$(".g-item").forEach(it => {
+      const match = galFilter === "all" || it.dataset.tags.split(" ").includes(galFilter);
+      if (match) { n++; visible.push(+it.dataset.i); }
+      it.hidden = !match || (collapse && n > GAL_COLLAPSED);
+    });
+    galMore.hidden = !(collapse && n > GAL_COLLAPSED);
+  }
   $("#gallery-filters").addEventListener("click", e => {
     const b = e.target.closest(".pill"); if (!b) return;
     $$(".pill").forEach(p => { p.classList.toggle("is-active", p === b); p.setAttribute("aria-pressed", p === b); });
-    const f = b.dataset.filter; visible = [];
-    $$(".g-item").forEach(it => { const show = f === "all" || it.dataset.tags.split(" ").includes(f); it.hidden = !show; if (show) visible.push(+it.dataset.i); });
+    galFilter = b.dataset.filter; renderGallery();
   });
+  galMore.addEventListener("click", () => {
+    const firstHidden = $$(".g-item").find(it => it.hidden && (galFilter === "all" || it.dataset.tags.split(" ").includes(galFilter)));
+    galExpanded = true; renderGallery();
+    if (firstHidden) firstHidden.focus({ preventScroll: true });
+  });
+  (mqGal.addEventListener ? mqGal.addEventListener("change", renderGallery) : mqGal.addListener(renderGallery));
+  renderGallery();
   const lb = $("#lightbox");
   function openLb(i) { lbIndex = i; const g = GALLERY[i]; $("#lb-img").src = "assets/img/" + g[0] + ".webp"; $("#lb-img").alt = g[1]; $("#lb-cap").textContent = g[1]; if (!lb.open) lb.showModal(); }
   gal.addEventListener("click", e => { const it = e.target.closest(".g-item"); if (it) openLb(+it.dataset.i); });
@@ -251,6 +286,9 @@
     showStep(3); $("#q-done").focus();
   });
   $("#q-reset").addEventListener("click", () => { form.reset(); showStep(1); });
+
+  // ---- Footer year ----
+  const yr = $("#copy-year"); if (yr) yr.textContent = String(new Date().getFullYear());
 
   // ---- Mobile drawer ----
   const toggle = $(".menu-toggle"), drawer = $("#drawer");
