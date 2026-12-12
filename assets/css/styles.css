@@ -404,3 +404,52 @@ body{padding-bottom:72px}}
 .aw-link{display:inline-flex;align-items:center;min-height:44px}
 @media (max-width:720px){.hero-scrim{background:linear-gradient(180deg,rgba(16,27,23,.66) 0%,rgba(16,27,23,.84) 48%,rgba(16,27,23,.95) 100%)}.hero-img{object-position:62% 50%}}
 button,a,summary{-webkit-tap-highlight-color:transparent}
+
+
+/* ================= Pass 3: QA fixes ================= */
+/* hero: what + where headline */
+.hero h1{font-size:clamp(36px,3.5vw,52px);max-width:15.5em}
+@media (max-width:720px){.hero h1{font-size:33px;line-height:1.12}}
+/* category pills hug their text */
+.route-body .tag,.p-body .tag,.modal-body .tag{align-self:flex-start;width:fit-content;max-width:100%}
+/* products: hidden (filtered-out) cards */
+.p-card[hidden]{display:none}
+/* gallery captions use the site font */
+button.g-item{font:inherit;color:inherit}
+.gallery-more-wrap{display:flex;justify-content:center;margin:6px 0 22px}
+.gallery-more-wrap:has(> [hidden]){display:none}
+/* story + estimate: top-align columns (no sticky offset) */
+.story-media,.contact-card{position:static;top:auto}
+.story-grid,.quote-grid{align-items:start}
+/* reviews slot (renders only when REVIEWS has entries) */
+.reviews{padding:72px 0}
+.review-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px}
+.review{background:#fff;border-radius:var(--r);padding:26px 26px 22px;box-shadow:0 10px 30px -22px rgba(20,32,27,.5);border-top:3px solid var(--brass)}
+.review blockquote{margin:0 0 12px;font-family:var(--serif);font-size:21px;line-height:1.35;color:var(--forest)}
+.review-by{margin:0;font-size:14px;font-weight:700;color:#5d635f}
+/* mobile: products as a horizontal scroll-snap row, one button per card */
+@media (max-width:720px){
+  .product-grid{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;margin:0 -20px;padding:4px 20px 18px;scroll-padding:0 20px;scrollbar-width:thin}
+  .p-card{flex:0 0 82vw;max-width:82vw;scroll-snap-align:start}
+  .p-card.is-match{box-shadow:0 0 0 2px var(--brass),0 10px 24px -20px rgba(20,32,27,.6)}
+  .p-card img{aspect-ratio:16/10}
+  .p-body{padding:16px 18px 18px;gap:8px}
+  .p-body h3{font-size:21px}
+  .p-body li{padding:4px 0}
+  .p-actions{align-items:center;gap:16px;padding-top:6px}
+  .p-actions .p-estimate{background:none;border:0;padding:0;min-height:44px;font-size:14px;color:var(--forest);text-decoration:underline;text-underline-offset:3px}
+  .p-actions .p-estimate:hover{transform:none}
+  .section-head.split{margin-bottom:24px}
+  .route-intro{margin-bottom:18px;font-size:15px}
+  /* gallery: compact crops on mobile (full photo in the lightbox) */
+  .g-item img{aspect-ratio:16/10;object-fit:cover}
+  .g-item{margin-bottom:14px}
+}
+/* hero photo: no brighter photo >=1400px exists, so the overlay is lightened where there is no text
+   (right side and bottom) and kept dark enough behind the text column for 4.5:1 contrast */
+@media (min-width:721px){
+  .hero h1{max-width:12.6em}
+  .hero-scrim{background:linear-gradient(90deg,rgba(18,30,26,.9) 0%,rgba(22,36,31,.82) 38%,rgba(28,44,38,.58) 55%,rgba(28,44,38,.1) 74%,rgba(28,44,38,0) 100%),linear-gradient(0deg,rgba(14,24,20,.6) 0%,rgba(14,24,20,0) 36%)}
+}
+.hero .eyebrow-light{color:#E8D9BC}
+.p-body .tag{letter-spacing:.08em;padding:5px 10px}
